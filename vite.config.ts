@@ -12,7 +12,7 @@ import settingsSearchIndexPlugin from "./scripts/vite-plugin-settings-search.mjs
 import nuxtUiViteOptions from "./nuxt-ui.vite.ts";
 import { getCommitHash } from "./scripts/git-commit-hash.ts";
 
-const commitHash = getCommitHash({ cwd: import.meta.dirname });
+const commitHash = process.env.BF_SOURCE_REVISION || getCommitHash({ cwd: import.meta.dirname });
 
 const devHostname = process.env.BF_DEV_HOSTNAME || "local.betaflight.com";
 
@@ -221,12 +221,12 @@ export default defineConfig({
                 theme_color: "#ffffff",
                 icons: [
                     {
-                        src: "/images/pwa/pwa-192-192.png",
+                        src: "./images/pwa/pwa-192-192.png",
                         sizes: "192x192",
                         type: "image/png",
                     },
                     {
-                        src: "/images/pwa/pwa-512-512.png",
+                        src: "./images/pwa/pwa-512-512.png",
                         sizes: "512x512",
                         type: "image/png",
                     },

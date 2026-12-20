@@ -24,6 +24,7 @@
 interface ImportMetaEnv {
     /** "true" in PR/master preview deploys and the local android:run/android:open builds; otherwise "false" or unset. */
     readonly VITE_PREVIEW_BUILD?: string;
+    readonly VITE_FPV_OSD_ALIGNMENT?: string;
 }
 
 // Injected by Vite's `define` (vite.config.ts).

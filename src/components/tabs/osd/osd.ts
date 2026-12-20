@@ -296,7 +296,11 @@ OSD.generateVTXChannelPreview = function (osdData) {
             break;
 
         case 1:
-            value = "200";
+            value = "25 ";
+            break;
+
+        case 2:
+            value = " 25";
             break;
     }
     return value;
@@ -414,13 +418,24 @@ OSD.generateTemperaturePreview = function (osdData, temperature) {
     return preview;
 };
 
+function previewWithIconRight(preview: string): string {
+    return preview.slice(1) + preview.slice(0, 1);
+}
+
 OSD.generateLQPreview = function (osdData) {
     const variantSelected = OSD.getVariantForPreview(osdData, "LINK_QUALITY");
     let value = "8";
-    if (OSD.isCrsfReceiver()) {
-        value = variantSelected === 0 ? "2:100" : "100";
+    const crsf = OSD.isCrsfReceiver();
+    const custom = crsf && import.meta.env.VITE_FPV_OSD_ALIGNMENT === "true";
+    if (crsf) {
+        value = custom
+            ? ([" 87", "87 ", "87 ", " 87"][variantSelected] ?? "100")
+            : variantSelected === 0
+              ? "2:100"
+              : "100";
     }
-    return FONT.symbol(SYM.LINK_QUALITY) + value;
+    const preview = FONT.symbol(SYM.LINK_QUALITY) + value;
+    return custom && (variantSelected === 1 || variantSelected === 3) ? previewWithIconRight(preview) : preview;
 };
 
 OSD.generateCraftName = function () {
@@ -603,7 +618,11 @@ OSD.loadDisplayFields = function () {
             defaultPosition: -9,
             draw_order: 110,
             positionable: true,
-            preview: `${FONT.symbol(SYM.THR)} 69`,
+            preview(osdData) {
+                const variant = OSD.getVariantForPreview(osdData, "THROTTLE_POSITION");
+                const preview = FONT.symbol(SYM.THR) + (variant === 1 || variant === 2 ? "69 " : " 69");
+                return variant >= 2 ? previewWithIconRight(preview) : preview;
+            },
         },
         CPU_LOAD: {
             name: "CPU_LOAD",
@@ -949,7 +968,12 @@ OSD.loadDisplayFields = function () {
             defaultPosition: 12 << 5,
             draw_order: 230,
             positionable: true,
-            preview: `${FONT.symbol(SYM.BATTERY)}3.98${FONT.symbol(SYM.VOLT)}`,
+            preview(osdData) {
+                const preview = `${FONT.symbol(SYM.BATTERY)}3.98${FONT.symbol(SYM.VOLT)}`;
+                return OSD.getVariantForPreview(osdData, "AVG_CELL_VOLTAGE") === 1
+                    ? previewWithIconRight(preview)
+                    : preview;
+            },
         },
         PITCH_ANGLE: {
             name: "PITCH_ANGLE",
@@ -1131,7 +1155,8 @@ OSD.loadDisplayFields = function () {
             draw_order: 60,
             positionable: true,
             preview(osdData) {
-                return OSD.generateTimerPreview(osdData, 0);
+                const preview = OSD.generateTimerPreview(osdData, 0);
+                return OSD.getVariantForPreview(osdData, "TIMER_1") === 1 ? previewWithIconRight(preview) : preview;
             },
         },
         TIMER_2: {
@@ -1142,7 +1167,8 @@ OSD.loadDisplayFields = function () {
             draw_order: 70,
             positionable: true,
             preview(osdData) {
-                return OSD.generateTimerPreview(osdData, 1);
+                const preview = OSD.generateTimerPreview(osdData, 1);
+                return OSD.getVariantForPreview(osdData, "TIMER_2") === 1 ? previewWithIconRight(preview) : preview;
             },
         },
         CORE_TEMPERATURE: {
@@ -1313,7 +1339,25 @@ OSD.loadDisplayFields = function () {
             defaultPosition: -1,
             draw_order: 395,
             positionable: true,
-            preview: `${FONT.symbol(SYM.RSSI)}-130`,
+            preview(osdData) {
+                const variant = OSD.getVariantForPreview(osdData, "RSSI_DBM_VALUE");
+                const preview = FONT.symbol(SYM.RSSI) + (variant === 1 || variant === 2 ? "-93 " : " -93");
+                return variant === 1 || variant === 3 ? previewWithIconRight(preview) : preview;
+            },
+        },
+        RSSI_DBM_ABSOLUTE: {
+            name: "RSSI_DBM_ABSOLUTE",
+            text: "fpvRssiMagnitude",
+            desc: "osdDescElementRssiDbmValue",
+            defaultPosition: -1,
+            draw_order: 396,
+            positionable: true,
+            variants: ["fpvRssiMagnitudeRtLi", "fpvRssiMagnitudeLtRi", "fpvRssiMagnitudeLtLi", "fpvRssiMagnitudeRtRi"],
+            preview(osdData) {
+                const variant = OSD.getVariantForPreview(osdData, "RSSI_DBM_ABSOLUTE");
+                const preview = FONT.symbol(SYM.RSSI) + (variant === 1 || variant === 2 ? "93 " : " 93");
+                return variant === 1 || variant === 3 ? previewWithIconRight(preview) : preview;
+            },
         },
         RC_CHANNELS: {
             name: "OSD_RC_CHANNELS",
@@ -1743,6 +1787,23 @@ OSD.loadDisplayFields = function () {
             "osdTextElementLinkQualityVariantQualityOnly",
         ];
     }
+
+    if (import.meta.env.VITE_FPV_OSD_ALIGNMENT === "true" && semver.gte(fcStore.config.apiVersion, API_VERSION_1_49)) {
+        OSD.ALL_DISPLAY_FIELDS.THROTTLE_POSITION.variants = [
+            "fpvThrottleRtLi",
+            "fpvThrottleLtLi",
+            "fpvThrottleLtRi",
+            "fpvThrottleRtRi",
+        ];
+        OSD.ALL_DISPLAY_FIELDS.RSSI_DBM_VALUE.variants = ["fpvRssiRtLi", "fpvRssiLtRi", "fpvRssiLtLi", "fpvRssiRtRi"];
+        OSD.ALL_DISPLAY_FIELDS.TIMER_1.variants = ["fpvTimer1LtLi", "fpvTimer1LtRi"];
+        OSD.ALL_DISPLAY_FIELDS.TIMER_2.variants = ["fpvTimer2LtLi", "fpvTimer2LtRi"];
+        OSD.ALL_DISPLAY_FIELDS.AVG_CELL_VOLTAGE.variants = ["fpvCellLtLi", "fpvCellLtRi"];
+        OSD.ALL_DISPLAY_FIELDS.VTX_CHANNEL.variants = ["osdTextElementVTXchannelVariantFull", "fpvVtxLt", "fpvVtxRt"];
+        if (OSD.isCrsfReceiver()) {
+            OSD.ALL_DISPLAY_FIELDS.LINK_QUALITY.variants = ["fpvLqRtLi", "fpvLqLtRi", "fpvLqLtLi", "fpvLqRtRi"];
+        }
+    }
 };
 
 // chooseFields adds DISPLAY_FIELDS, STATISTIC_FIELDS, WARNINGS and TIMER_TYPES to the shared OSD_CONSTANTS.
@@ -1989,6 +2050,9 @@ function chooseDisplayFields(fcStore: FcStore) {
         ]);
 
         OSD.constants.DISPLAY_FIELDS = OSD.constants.DISPLAY_FIELDS.concat(buildGatedDisplayFields(fcStore, F));
+    }
+    if (import.meta.env.VITE_FPV_OSD_ALIGNMENT === "true" && semver.gte(fcStore.config.apiVersion, API_VERSION_1_49)) {
+        OSD.constants.DISPLAY_FIELDS.push(F.RSSI_DBM_ABSOLUTE);
     }
 }
 

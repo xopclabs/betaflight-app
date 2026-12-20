@@ -100,7 +100,11 @@
                                                 onVariantChange(field);
                                             }
                                         "
-                                        :items="field.variants.map((v, i) => ({ value: i, label: $t(v) }))"
+                                        :items="
+                                            sortAlignmentVariants(
+                                                field.variants.map((v, i) => ({ value: i, label: $t(v) })),
+                                            )
+                                        "
                                         size="xs"
                                         class="shrink-0"
                                     />
@@ -705,6 +709,12 @@ import { getTracking } from "@/js/Analytics";
 import semver from "semver";
 import { API_VERSION_1_48 } from "@/js/data_storage";
 import { useConnectionStore } from "@/stores/connection";
+
+function sortAlignmentVariants(items: { value: number; label: string }[]) {
+    const order = ["(Li|Lt)", "(Li|Rt)", "(Ri|Lt)", "(Ri|Rt)"];
+    const rank = (label: string) => order.findIndex((suffix) => label.endsWith(suffix));
+    return items.sort((a, b) => rank(a.label) - rank(b.label));
+}
 
 const osdStore = useOsdStore();
 registerUnsavedChangesForComponent(() => portsOrConfigDirty.value);
