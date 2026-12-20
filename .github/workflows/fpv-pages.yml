@@ -2,7 +2,7 @@ name: FPV GitHub Pages
 
 on:
   push:
-    branches: [fpv-pages]
+    branches: [patched-master]
 
 permissions:
   contents: read
