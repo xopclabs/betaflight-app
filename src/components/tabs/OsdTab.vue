@@ -414,6 +414,19 @@
                             </div>
                         </UiBox>
 
+                        <UiBox
+                            v-if="osdStore.state.haveOsdFeature && batteryBlinkSupported"
+                            :title="$t('osdBatteryVoltageDisplay')"
+                            type="neutral"
+                        >
+                            <SettingRow
+                                :label="$t('osdBatteryIconBlinkOnly')"
+                                :help="$t('osdBatteryIconBlinkOnlyHelp')"
+                            >
+                                <USwitch v-model="batteryIconBlinkOnly" size="xs" />
+                            </SettingRow>
+                        </UiBox>
+
                         <!-- Alarms -->
                         <UiBox
                             v-if="osdStore.state.haveOsdFeature && alarmEntries.length > 0"
@@ -690,13 +703,17 @@ const customTextPortAssigned = computed(() => customTextPortIdentifier.value !==
 // button into Save and Reboot instead of a plain Save.
 const portSettingsChanged = computed(() => osdPortChanged.value || customTextPortChanged.value);
 
-// A port-only change still has to enable Save; the OSD store's dirty state cannot see these.
-const portsOrConfigDirty = computed(() => osdStore.dirty || portSettingsChanged.value);
+const batteryBlinkToggle = useOptionalFirmwareToggle("osd_battery_icon_blink_only");
+const { value: batteryIconBlinkOnly, supported: batteryBlinkSupported } = batteryBlinkToggle;
+const portsOrConfigDirty = computed(
+    () => osdStore.dirty || portSettingsChanged.value || batteryBlinkToggle.changed.value,
+);
 import BaseTab from "./BaseTab.vue";
 import WikiButton from "@/components/elements/WikiButton.vue";
 import UiBox from "@/components/elements/UiBox.vue";
 import HelpIcon from "@/components/elements/HelpIcon.vue";
 import SettingRow from "@/components/elements/SettingRow.vue";
+import { useOptionalFirmwareToggle } from "@/composables/useOptionalFirmwareToggle";
 import { i18n } from "@/js/localization";
 
 import { FONT, SYM } from "@/js/utils/osdFont";
@@ -1513,7 +1530,9 @@ const persistConfig = async (withReboot: boolean) => {
         await osdStore.saveAllConfig(async () => {
             await writeOsdPort();
             await writeCustomTextPort();
+            await batteryBlinkToggle.write();
         });
+        await batteryBlinkToggle.load();
 
         // Track analytics
         const changes = analyticsChanges.value;
@@ -1808,6 +1827,7 @@ onMounted(async () => {
     document.addEventListener("click", handleClickOutside);
     SYM.loadSymbols();
     await loadConfig();
+    await batteryBlinkToggle.load();
     await nextTick();
     if (osdStore.isSupported) {
         // Dialog markup is mounted now; openFontManager() will re-run this after showModal().

@@ -5742,6 +5742,15 @@
     "osdSetupTimersTitle": {
         "message": "Timers"
     },
+    "osdBatteryVoltageDisplay": {
+        "message": "Battery voltage display"
+    },
+    "osdBatteryIconBlinkOnly": {
+        "message": "Blink battery icon only"
+    },
+    "osdBatteryIconBlinkOnlyHelp": {
+        "message": "Keep the voltage digits visible when the battery is low. Turn off to blink the entire voltage readout. This does not affect the warning text."
+    },
     "osdSetupAlarmsTitle": {
         "message": "Alarms"
     },
@@ -7185,6 +7194,12 @@
     "vtxDeviceReady": {
         "message": "Device ready",
         "description": "Text of one of the fields of the VTX tab"
+    },
+    "vtxRequireLiveRxForAuxPower": {
+        "message": "Require live RX for AUX power"
+    },
+    "vtxRequireLiveRxForAuxPowerHelp": {
+        "message": "Use the saved power until a live receiver signal selects an AUX power level, then hold the last selection if the signal drops. AUX selections never change the saved power."
     },
     "vtxPower": {
         "message": "Power",

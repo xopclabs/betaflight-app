@@ -67,6 +67,14 @@
                             <USelect v-model="vtxConfig.vtx_power" :items="powerOptions" class="w-32" />
                         </SettingRow>
 
+                        <SettingRow
+                            v-if="liveRxSupported"
+                            :label="$t('vtxRequireLiveRxForAuxPower')"
+                            :help="$t('vtxRequireLiveRxForAuxPowerHelp')"
+                        >
+                            <USwitch v-model="requireLiveRx" size="xs" />
+                        </SettingRow>
+
                         <!-- Pit mode -->
                         <SettingRow :label="$t('vtxPitMode')" :help="$t('vtxPitModeHelp')">
                             <USwitch v-model="vtxConfig.vtx_pit_mode" size="xs" />
@@ -424,6 +432,7 @@ import WikiButton from "../elements/WikiButton.vue";
 import UiBox from "../elements/UiBox.vue";
 import HelpIcon from "../elements/HelpIcon.vue";
 import SettingRow from "../elements/SettingRow.vue";
+import { useOptionalFirmwareToggle } from "@/composables/useOptionalFirmwareToggle";
 import { i18n } from "../../js/localization";
 import { useVtx } from "../../composables/useVtx";
 import { useInterval } from "../../composables/useInterval";
@@ -523,8 +532,11 @@ export default defineComponent({
         // vtxDevType_e keeps index 2 open, so the firmware lookup names it RESERVED.
         const vtxProtocolOptions = computed(() => vtxProtocolValues.value.filter(({ value }) => value !== "RESERVED"));
 
-        // A port-only change still has to enable Save; the VTX config's own dirty state cannot see it.
-        const saveButtonDisabled = computed(() => vtxConfigSaveDisabled.value && !vtxPortChanged.value);
+        const liveRxToggle = useOptionalFirmwareToggle("vtx_require_live_rx_for_aux_power");
+        const { value: requireLiveRx, supported: liveRxSupported } = liveRxToggle;
+        const saveButtonDisabled = computed(
+            () => vtxConfigSaveDisabled.value && !vtxPortChanged.value && !liveRxToggle.changed.value,
+        );
 
         const lowPowerDisarmOptions = computed(() => [
             { value: 0, label: t("vtxLowPowerDisarmOption_0") },
@@ -589,6 +601,7 @@ export default defineComponent({
 
         onMounted(async () => {
             await loadVtxConfig();
+            await liveRxToggle.load();
             await loadVtxPort();
             await loadOsdPort();
             addInterval("vtx_device_status_pull", updateDeviceStatus, 1000);
@@ -604,7 +617,11 @@ export default defineComponent({
             }
 
             return runSave(async () => {
-                await saveVtx(writeVtxPort);
+                await saveVtx(async () => {
+                    await writeVtxPort();
+                    await liveRxToggle.write();
+                });
+                await liveRxToggle.load();
                 await loadVtxConfig();
                 await loadVtxPort();
                 await loadOsdPort();
@@ -743,6 +760,8 @@ export default defineComponent({
         }
 
         return {
+            requireLiveRx,
+            liveRxSupported,
             // State
             vtxPortAvailable,
             vtxPortWritable,
