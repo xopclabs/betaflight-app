@@ -415,15 +415,51 @@
                         </UiBox>
 
                         <UiBox
-                            v-if="osdStore.state.haveOsdFeature && batteryBlinkSupported"
-                            :title="$t('osdBatteryVoltageDisplay')"
+                            v-if="
+                                osdStore.state.haveOsdFeature &&
+                                (batteryBlinkSupported ||
+                                    rssiBlinkSupported ||
+                                    lqBlinkSupported ||
+                                    timerBlinkSupported ||
+                                    escTempBlinkSupported)
+                            "
+                            :title="$t('osdAlarmBlinking')"
                             type="neutral"
                         >
                             <SettingRow
+                                v-if="batteryBlinkSupported"
                                 :label="$t('osdBatteryIconBlinkOnly')"
                                 :help="$t('osdBatteryIconBlinkOnlyHelp')"
                             >
                                 <USwitch v-model="batteryIconBlinkOnly" size="xs" />
+                            </SettingRow>
+                            <SettingRow
+                                v-if="rssiBlinkSupported"
+                                :label="$t('osdRssiIconBlinkOnly')"
+                                :help="$t('osdLinkIconBlinkOnlyHelp')"
+                            >
+                                <USwitch v-model="rssiIconBlinkOnly" size="xs" />
+                            </SettingRow>
+                            <SettingRow
+                                v-if="lqBlinkSupported"
+                                :label="$t('osdLinkQualityIconBlinkOnly')"
+                                :help="$t('osdLinkIconBlinkOnlyHelp')"
+                            >
+                                <USwitch v-model="lqIconBlinkOnly" size="xs" />
+                            </SettingRow>
+                            <SettingRow
+                                v-if="timerBlinkSupported"
+                                :label="$t('osdTimerIconBlinkOnly')"
+                                :help="$t('osdTimerIconBlinkOnlyHelp')"
+                            >
+                                <USwitch v-model="timerIconBlinkOnly" size="xs" />
+                            </SettingRow>
+                            <SettingRow
+                                v-if="escTempBlinkSupported"
+                                :label="$t('osdEscTempIconBlinkOnly')"
+                                :help="$t('osdEscTempIconBlinkOnlyHelp')"
+                            >
+                                <USwitch v-model="escTempIconBlinkOnly" size="xs" />
                             </SettingRow>
                         </UiBox>
 
@@ -705,8 +741,23 @@ const portSettingsChanged = computed(() => osdPortChanged.value || customTextPor
 
 const batteryBlinkToggle = useOptionalFirmwareToggle("osd_battery_icon_blink_only");
 const { value: batteryIconBlinkOnly, supported: batteryBlinkSupported } = batteryBlinkToggle;
+const rssiBlinkToggle = useOptionalFirmwareToggle("osd_rssi_icon_blink_only");
+const { value: rssiIconBlinkOnly, supported: rssiBlinkSupported } = rssiBlinkToggle;
+const lqBlinkToggle = useOptionalFirmwareToggle("osd_link_quality_icon_blink_only");
+const { value: lqIconBlinkOnly, supported: lqBlinkSupported } = lqBlinkToggle;
+const timerBlinkToggle = useOptionalFirmwareToggle("osd_timer_icon_blink_only");
+const { value: timerIconBlinkOnly, supported: timerBlinkSupported } = timerBlinkToggle;
+const escTempBlinkToggle = useOptionalFirmwareToggle("osd_esc_temp_icon_blink_only");
+const { value: escTempIconBlinkOnly, supported: escTempBlinkSupported } = escTempBlinkToggle;
+const alarmBlinkToggles = [batteryBlinkToggle, rssiBlinkToggle, lqBlinkToggle, timerBlinkToggle, escTempBlinkToggle];
+
+async function loadAlarmBlinkToggles() {
+    for (const toggle of alarmBlinkToggles) {
+        await toggle.load();
+    }
+}
 const portsOrConfigDirty = computed(
-    () => osdStore.dirty || portSettingsChanged.value || batteryBlinkToggle.changed.value,
+    () => osdStore.dirty || portSettingsChanged.value || alarmBlinkToggles.some((toggle) => toggle.changed.value),
 );
 import BaseTab from "./BaseTab.vue";
 import WikiButton from "@/components/elements/WikiButton.vue";
@@ -1530,9 +1581,11 @@ const persistConfig = async (withReboot: boolean) => {
         await osdStore.saveAllConfig(async () => {
             await writeOsdPort();
             await writeCustomTextPort();
-            await batteryBlinkToggle.write();
+            for (const toggle of alarmBlinkToggles) {
+                await toggle.write();
+            }
         });
-        await batteryBlinkToggle.load();
+        await loadAlarmBlinkToggles();
 
         // Track analytics
         const changes = analyticsChanges.value;
@@ -1827,7 +1880,7 @@ onMounted(async () => {
     document.addEventListener("click", handleClickOutside);
     SYM.loadSymbols();
     await loadConfig();
-    await batteryBlinkToggle.load();
+    await loadAlarmBlinkToggles();
     await nextTick();
     if (osdStore.isSupported) {
         // Dialog markup is mounted now; openFontManager() will re-run this after showModal().

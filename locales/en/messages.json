@@ -5742,8 +5742,29 @@
     "osdSetupTimersTitle": {
         "message": "Timers"
     },
-    "osdBatteryVoltageDisplay": {
-        "message": "Battery voltage display"
+    "osdAlarmBlinking": {
+        "message": "Alarm blinking"
+    },
+    "osdRssiIconBlinkOnly": {
+        "message": "Blink RSSI icon only"
+    },
+    "osdLinkQualityIconBlinkOnly": {
+        "message": "Blink link quality icon only"
+    },
+    "osdTimerIconBlinkOnly": {
+        "message": "Blink timer icons only"
+    },
+    "osdTimerIconBlinkOnlyHelp": {
+        "message": "Keep the elapsed time visible when a timer reaches its alarm. Turn off to blink the entire timer."
+    },
+    "osdEscTempIconBlinkOnly": {
+        "message": "Blink ESC temperature icon only"
+    },
+    "osdEscTempIconBlinkOnlyHelp": {
+        "message": "Keep the temperature visible when the ESC reaches its alarm. Turn off to blink the entire readout."
+    },
+    "osdLinkIconBlinkOnlyHelp": {
+        "message": "Keep the value visible below its alarm threshold. Turn off to blink the entire readout."
     },
     "osdBatteryIconBlinkOnly": {
         "message": "Blink battery icon only"
